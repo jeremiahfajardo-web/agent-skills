@@ -1,0 +1,62 @@
+name: semgrep
+
+# Static analysis for security bugs.
+#
+# A pull request fails on a finding it ADDS: the scan compares the merge commit
+# with its base (--baseline-commit), so a finding already on main blocks a PR only
+# if the PR edits that code. The weekly run scans everything and lists it on the
+# run's summary page as the backlog; it fails only if Semgrep itself cannot run.
+#
+# A finding that is safe is marked where it starts with Semgrep's inline ignore
+# comment, naming the rule id (a bare marker silences every rule on the line) and
+# the reason. The floor guard flags the new marker, so it also needs a row in
+# CONSTRAINTS.md -> Exceptions, approved at merge.
+#
+# Rules: the registry's p/default. When a rule is measured to misfire on this code,
+# exclude it here with --exclude-rule and a comment giving the measurement; never
+# with a .semgrepignore, which could hide a folder from the PR scan unreviewed.
+#
+# The image is pinned. --metrics=off: nothing about the code leaves the runner.
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'  # Mondays 06:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: semgrep (a finding the PR adds fails)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: semgrep/semgrep:1.189.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # the baseline scan checks out the base commit
+      - name: Scan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if git ls-files | grep -E '(^|/)\.semgrepignore$'; then
+            echo "::error title=Semgrep::a .semgrepignore is not allowed; exclude rules in semgrep.yml instead"
+            exit 1
+          fi
+          set -- scan --config p/default --metrics=off
+          if [ "$EVENT" = "pull_request" ]; then
+            # HEAD is the PR's merge commit, so its first parent is the base branch.
+            semgrep "$@" --baseline-commit "$(git rev-parse HEAD^1)" --error
+          else
+            # Without --error, Semgrep exits 0 on findings and non-zero only when it
+            # cannot run, which is the one case the weekly run should fail on.
+            semgrep "$@" --text --output "$GITHUB_STEP_SUMMARY"
+          fi

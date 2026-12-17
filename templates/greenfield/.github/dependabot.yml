@@ -1,0 +1,16 @@
+# Dependabot proposes upgrades as pull requests; the dependency audit
+# (workflows/dependency-audit.yml) catches what is already vulnerable.
+# Add one entry per package ecosystem when the stack is chosen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  # - package-ecosystem: npm        # or pip, gomod, cargo, bundler, ...
+  #   directory: /
+  #   schedule:
+  #     interval: weekly

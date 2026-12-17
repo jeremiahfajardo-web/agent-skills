@@ -13,6 +13,7 @@ hooks/        → Session lifecycle hooks
 .claude/commands/ → Slash commands (/spec, /plan, /build, /test, /review, /code-simplify, /ship; plus the /webperf and /a11y specialist audits)
 references/   → Supplementary checklists (testing, performance, security, accessibility, observability)
 evals/        → Skill eval cases + framework (see evals/README.md)
+templates/    → Greenfield project skeleton copied by scripts/new-project.js (see templates/README.md); its CLAUDE.md/AGENTS.md are templates, not rules for this repo
 docs/         → Setup guides for different tools
 ```
 

@@ -1,0 +1,74 @@
+name: pr-checks
+
+# Two checks on the pull request itself, not on the code:
+#
+#   code-review-record: a PR that changes any file other than Markdown needs a
+#     "## Code review" section in its description (docs/working-agreements.md,
+#     "Review every code diff before merge"). It checks the record EXISTS, not
+#     that the review was good; that is judged at merge. A section saying the
+#     review was skipped, and why, passes.
+#   size: reports lines of app code, tests and docs apart on the run's summary
+#     page, with a notice over 300 (scripts/pr-size.mjs). It never fails.
+#
+# The description reaches the script through an environment variable and is never
+# pasted into the script text, where it could run as commands.
+
+on:
+  pull_request:
+    # "edited": adding the section to the description re-runs the check, and a
+    # change of base branch changes the size.
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  code-review-record:
+    name: code review recorded
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: A PR that changes code has a "## Code review" section
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          code=$(printf '%s\n' "$files" | grep -v -i -E '\.(md|mdx)$' | grep -v '^$' || true)
+          if [ -z "$code" ]; then
+            echo "Markdown only: no code review needed."
+            exit 0
+          fi
+          # A here-string, not a pipe into grep -q: grep -q stops reading at the first
+          # match, the writer dies of SIGPIPE, and pipefail reports a miss.
+          body=${BODY//$'\r'/}
+          if grep -i -E '^##[[:space:]]+Code review([[:space:]].*)?$' <<<"$body" >/dev/null; then
+            echo "Found the '## Code review' section."
+            exit 0
+          fi
+          echo "::error::This PR changes files other than Markdown and its description has no '## Code review' section."
+          printf '%s\n' "$code" | sed 's/^/  /'
+          echo "Review the diff (/review) and record the result under '## Code review' in the PR description."
+          exit 1
+
+  size:
+    name: PR size (app code, tests, docs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Count lines of app code, tests and docs
+        run: node scripts/pr-size.mjs --base HEAD^1

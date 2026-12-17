@@ -1,0 +1,72 @@
+name: dependency-audit
+
+# osv-scanner reads every lockfile and manifest it finds and fails on any known
+# vulnerability that osv-scanner.toml does not let through (a dated entry with a
+# reason; see that file).
+#
+# Runs on a PR that changes a dependency file, and weekly: an advisory published
+# after a merge is real for the next build, and nothing else would raise it.
+#
+# The binary is pinned and its checksum verified.
+
+on:
+  pull_request:
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '**/pnpm-lock.yaml'
+      - '**/yarn.lock'
+      - '**/requirements*.txt'
+      - '**/pyproject.toml'
+      - '**/poetry.lock'
+      - '**/uv.lock'
+      - '**/Pipfile.lock'
+      - '**/go.mod'
+      - '**/go.sum'
+      - '**/Cargo.lock'
+      - '**/Gemfile.lock'
+      - '**/composer.lock'
+      - 'osv-scanner.toml'
+      - '.github/workflows/dependency-audit.yml'
+  schedule:
+    - cron: '23 6 * * 1'  # Mondays 06:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  osv:
+    name: osv-scanner (known vulnerabilities)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OSV_VERSION: 2.8.0
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install osv-scanner
+        run: |
+          set -euo pipefail
+          base="https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}"
+          curl -sSfLO "$base/osv-scanner_linux_amd64"
+          curl -sSfL "$base/osv-scanner_SHA256SUMS" | grep " osv-scanner_linux_amd64\$" | sha256sum -c -
+          chmod +x osv-scanner_linux_amd64
+          sudo mv osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
+          osv-scanner --version
+      - name: Scan
+        run: |
+          set +e
+          osv-scanner scan source -r . --format markdown > osv.md
+          rc=$?
+          set -e
+          cat osv.md >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$rc" -eq 128 ]; then
+            echo "::notice title=Dependency audit::No lockfile or manifest found yet; nothing to scan."
+            exit 0
+          fi
+          cat osv.md
+          exit "$rc"

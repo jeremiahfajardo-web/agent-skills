@@ -1,0 +1,56 @@
+name: ci
+
+# The checks every change runs. Two jobs:
+#   hygiene: the doc gates and the floor guard. Stack-agnostic, ready on day one.
+#   stack:   lint, types and tests. A placeholder until the stack is chosen: replace
+#            its step with the commands in CONSTRAINTS.md's "Checked by" column
+#            (run /constraints), the same list scripts/local-ci.mjs runs locally.
+#
+# Why: docs/working-agreements.md, "Gates run locally first". CI is the backstop;
+# local-ci.mjs is the feedback loop.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # One run per ref. A newer push to a PR cancels the older run; a run on main is
+  # never cancelled, so no merged commit is left unverified.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: docs and floor guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Depth 2: on a pull_request, HEAD is GitHub's merge commit and HEAD^1 the base.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Spec status, Done gate, retired terms
+        run: node scripts/check-docs.mjs
+      - name: Floor guard (no weakened bar)
+        if: github.event_name == 'pull_request'
+        run: node scripts/floor-guard.mjs --base HEAD^1
+
+  stack:
+    name: lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      # Replace this step. Until then the run carries a warning, so an empty job
+      # cannot pass for a real one.
+      - name: Stack checks not configured
+        run: |
+          echo "::warning title=CI::No lint, type or test commands are configured. Replace the 'stack' job in .github/workflows/ci.yml with the commands in CONSTRAINTS.md."

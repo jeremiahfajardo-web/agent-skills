@@ -1,0 +1,10 @@
+# Normalise line endings: LF in the repo, whatever the machine.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Lockfiles: collapsed in GitHub's diff view. scripts/pr-size.mjs counts them apart.
+package-lock.json linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+yarn.lock linguist-generated=true

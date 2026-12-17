@@ -1,0 +1,49 @@
+# Secrets: never commit. .env.example is the committed template.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+out/
+.next/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+target/
+
+# Test and coverage output
+coverage/
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+playwright-report/
+test-results/
+*.lcov
+
+# Scanner reports written by the check scripts
+semgrep-results.json
+axe-results.json
+
+# Logs
+*.log
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
+# Claude Code: per-developer settings (may hold local paths or keys)
+.claude/settings.local.json
+
+# Scratch work that never belongs in the repo
+.local-scratch/
