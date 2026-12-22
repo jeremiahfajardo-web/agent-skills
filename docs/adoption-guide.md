@@ -29,7 +29,7 @@ A new project is the best-case scenario: there's no legacy behavior to preserve,
 
 1. Install the pack (`npx skills add addyosmani/agent-skills`, or the native integration for your tool, see [getting-started.md](getting-started.md)).
 2. If the host has no native skill router, load `using-agent-skills` (the meta-skill) so the agent can route work to the right skill on its own. On hosts with native routing, install the individual skills and do not preload the meta-skill as always-on context.
-3. Add a short project rules file (`CLAUDE.md`, `.cursorrules`, etc.) with your stack, commands, and boundaries, `context-engineering` describes what belongs there.
+3. Add a short project rules file (`CLAUDE.md`, `.cursorrules`, etc.) with your stack, commands, and boundaries, `context-engineering` describes what belongs there. To start from a complete skeleton instead (rules files, spec lifecycle sections, security review, ADRs, CI with secret, dependency and static scans, and local check scripts), run `node scripts/new-project.js <dir>` from a clone of this repo; see [templates/README.md](../templates/README.md).
 
 ### Day 0 | Define before you build
 

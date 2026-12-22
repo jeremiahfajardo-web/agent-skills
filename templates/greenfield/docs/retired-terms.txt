@@ -1,0 +1,12 @@
+# Retired terms: values this project no longer uses.
+#
+# One JavaScript regular expression per line. Text after " # " is a comment.
+# scripts/check-docs.mjs fails a current-state doc (AGENTS.md, CLAUDE.md, README.md,
+# CONSTRAINTS.md, docs/ outside docs/specs/ and docs/decisions/, .claude/) that names one.
+# A line that must name it anyway carries "stale-ok: <why>".
+#
+# Add a term in the same PR that retires the value (docs/working-agreements.md,
+# "Retiring a named value"). Never remove one: a value that comes back is a new decision.
+#
+# Example:
+# \bwebpack\b   # replaced by Vite, SPEC-vite-migration.md, 2026-01-10

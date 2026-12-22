@@ -1,0 +1,20 @@
+name: Feature request
+description: Something the app should do that it does not.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who is affected, what they are trying to do, and what gets in the way. Describe the problem, not a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would count as solved
+      description: Observable behaviour that would tell us it is done.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else

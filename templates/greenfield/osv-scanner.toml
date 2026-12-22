@@ -1,0 +1,13 @@
+# osv-scanner configuration: known vulnerabilities let through on purpose.
+#
+# The dependency audit (.github/workflows/dependency-audit.yml) fails on any
+# known vulnerability in a lockfile. To let one through, add an entry with the
+# id the report shows, a date after which it stops applying, and a reason that
+# says why it cannot be fixed yet and what would fix it. Past ignoreUntil the
+# entry lapses and the finding fails the build again, so a deferral comes back
+# on its own.
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-31T00:00:00Z
+# reason = "Only reachable through the dev server, never deployed. Fixed when <package> releases 2.x."

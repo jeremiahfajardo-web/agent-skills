@@ -1,0 +1,18 @@
+# Pre-commit hooks: secret scanning before anything leaves the machine.
+#
+# One-time setup per clone:
+#   pip install pre-commit
+#   pre-commit install
+# Scan the whole tree on demand:
+#   pre-commit run --all-files
+#
+# CI runs the same scan (.github/workflows/secret-scan.yml), so a clone without
+# the hook still cannot merge a secret. Never bypass a failure with --no-verify:
+# if the scanner itself failed to run, fix or retry it.
+#
+# Keep rev in step with GITLEAKS_VERSION in secret-scan.yml.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
