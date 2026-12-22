@@ -14,6 +14,16 @@ pip install pre-commit && pre-commit install
 git add -A && git commit -m "chore: scaffold from agent-skills greenfield template"
 ```
 
+These are bash commands (Git Bash, macOS, Linux). In Windows PowerShell 5.1, which has no `&&`, use `;` instead:
+
+```powershell
+node scripts/new-project.js ..\my-app --name "My App"
+cd ..\my-app
+git init -b main
+pip install pre-commit; pre-commit install
+git add -A; git commit -m "chore: scaffold from agent-skills greenfield template"
+```
+
 **Commit the scaffold straight to `main` as the first commit, not through a pull request.** The floor guard judges pull requests, and the scaffold names the very markers it forbids (in its own source and in the floor list of `CONSTRAINTS.md`).
 
 The scaffolder refuses a destination that is not empty. It replaces `{{PROJECT_NAME}}` and `{{TODAY}}`, removes the template notes, and writes `scripts/floor-guard.mjs` and `scripts/quality-gate.mjs` from `skills/constraint-driven-development` at scaffold time. That way the template never holds a second copy of the skill's code that could drift. It does not touch the network or install anything.
@@ -27,6 +37,26 @@ The scaffolder refuses a destination that is not empty. It replaces `{{PROJECT_N
 5. **Add your ecosystem to `.github/dependabot.yml`**, and fill the posture table in `docs/security-review.md`.
 6. **Run `node scripts/local-ci.mjs`.** It should pass and list what it did not cover.
 7. **Turn on branch protection** for `main` on GitHub, requiring `ci`, `secret-scan`, `semgrep` and `pr-checks`, so a red check blocks a merge instead of only being visible at it.
+
+**Idea still fuzzy?** Before step 2, ask in plain words, for example "help me refine this idea: …". That routes to `idea-refine` (or `interview-me`, if you want to be questioned until the requirements are concrete). Run `/spec` once you know what you want to build.
+
+## After Day 0
+
+Every change goes through the same loop. The [adoption guide](../docs/adoption-guide.md#path-a--greenfield-full-lifecycle-from-day-one) explains why each step is there. The project's own `AGENTS.md` and `docs/working-agreements.md` hold the rules each step must meet.
+
+| Step | Call | What it produces |
+|---|---|---|
+| Specify | `/spec <what you want>` | `SPEC.md` for the product, `SPEC-<change>.md` for each later feature, with the lifecycle sections from `docs/spec-template.md`. Stops for your approval. |
+| Plan | `/plan` | `tasks/plan.md` and `tasks/todo.md`, each slice one PR of about 300 lines of app code or less, recorded in the spec's `## Slices` table |
+| Build | `/build` | One slice at a time on a `feat/<name>` branch, test-first. `/build auto` runs the whole approved plan. |
+| Test | `/test` | Test-driven work outside a planned slice: a failing test first, then the code. For a bug, the Prove-It pattern: a test that fails because of the bug, green after the fix |
+| Check | `node scripts/local-ci.mjs` | Every local check, plus a list of what it did not cover |
+| Review | `/review` | A code review of the diff; record it in the PR's `## Code review` section, which CI checks for |
+| Ship | `/ship` | The launch checks, when a slice goes live |
+
+Each PR ticks the spec's `## Status` up to the stage it reaches. When a spec is Done, the closing PR fills its `## Definition of Done` account, runs the `doc-sync` agent, and moves the spec to `docs/specs/`. Anything left over goes to `docs/open-items.md` with a cost and a trigger. Check that file before planning the next feature.
+
+For a feature that spans several sessions, the spec and `tasks/` files are the handoff: start the next session by reading them and checking `git status` ([working across sessions](../docs/getting-started.md#working-across-sessions)).
 
 ## What is in it
 
